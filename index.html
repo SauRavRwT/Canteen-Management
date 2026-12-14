@@ -3,17 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/Canteen-Management/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Order Fresh Food</title>
-    <meta name="description" content="A premium and modern canteen order management system. Browse menu items, add to cart, and checkout seamlessly." />
-    <meta name="theme-color" content="#E23744" />
-    
-    <!-- Google Fonts Preconnect -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Canteen: order fresh food</title>
+    <meta name="description" content="See what the canteen is serving today, add dishes to your cart and order from your seat." />
+    <meta name="theme-color" content="#F8F5F5" />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Figtree:wght@400;500;600;700&display=swap"
+    />
 
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <script>
+      // Paint the last used theme's background before the app loads (see src/theme.js).
+      try {
+        var themeBg = localStorage.getItem("canteen:theme-bg");
+        if (themeBg) document.documentElement.style.backgroundColor = themeBg;
+      } catch (e) {}
+    </script>
     <script type="text/javascript">
       // Single Page Apps for GitHub Pages
       // MIT License
@@ -36,17 +44,18 @@
         }
       }(window.location))
     </script>
-    <script type="module" crossorigin src="/Canteen-Management/assets/index-Be1TRZ6G.js"></script>
-    <link rel="modulepreload" crossorigin href="/Canteen-Management/assets/rolldown-runtime-B0Z9INg1.js">
-    <link rel="modulepreload" crossorigin href="/Canteen-Management/assets/vendor-charts-Dv1Vx1PC.js">
-    <link rel="modulepreload" crossorigin href="/Canteen-Management/assets/vendor-react-dom-B7DmIOn5.js">
-    <link rel="modulepreload" crossorigin href="/Canteen-Management/assets/vendor-router-XGyCA1-R.js">
-    <link rel="modulepreload" crossorigin href="/Canteen-Management/assets/vendor-firebase-DC6vx839.js">
-    <link rel="modulepreload" crossorigin href="/Canteen-Management/assets/vendor-motion-BfUoxacg.js">
-    <link rel="modulepreload" crossorigin href="/Canteen-Management/assets/vendor-icons-DB-Ibd4v.js">
-    <link rel="stylesheet" crossorigin href="/Canteen-Management/assets/index-fP8I_fvd.css">
+    <script type="module" crossorigin src="/Canteen-Management/assets/index-Ds9L0luf.js"></script>
+    <link rel="modulepreload" crossorigin href="/Canteen-Management/assets/rolldown-runtime-Dd404Og2.js">
+    <link rel="modulepreload" crossorigin href="/Canteen-Management/assets/vendor-charts-B1fQMa24.js">
+    <link rel="modulepreload" crossorigin href="/Canteen-Management/assets/vendor-react-dom-MVnGIIMj.js">
+    <link rel="modulepreload" crossorigin href="/Canteen-Management/assets/vendor-router-BUczDsuj.js">
+    <link rel="modulepreload" crossorigin href="/Canteen-Management/assets/vendor-motion-C3neitSX.js">
+    <link rel="modulepreload" crossorigin href="/Canteen-Management/assets/vendor-firebase-CzcFK19d.js">
+    <link rel="modulepreload" crossorigin href="/Canteen-Management/assets/vendor-icons-DvET2dkK.js">
+    <link rel="stylesheet" crossorigin href="/Canteen-Management/assets/vendor-motion-fOJvfYOR.css">
+    <link rel="stylesheet" crossorigin href="/Canteen-Management/assets/index-D4UAqEJR.css">
   </head>
   <body>
     <div id="root"></div>
-  </head>
+  </body>
 </html>
