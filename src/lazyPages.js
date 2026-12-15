@@ -3,7 +3,8 @@ import { lazy } from "react";
 // Shared loaders so a page chunk can be warmed up before it is navigated to
 // (the import() promise is cached, so preloading and rendering share one fetch).
 export const loadAbout = () => import("./components/About/About");
-export const loadAdminPanel = () => import("./components/AdminPanel/AdminPanel");
+export const loadAdminPanel = () =>
+  import("./components/AdminPanel/AdminPanel");
 
 export const About = lazy(loadAbout);
 export const AdminPanel = lazy(loadAdminPanel);

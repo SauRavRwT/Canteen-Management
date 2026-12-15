@@ -1,19 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { getAuth, sendPasswordResetEmail } from "firebase/auth";
-import { motion } from "framer-motion";
-import { FaEnvelopeOpenText } from "react-icons/fa";
-import ThemeToggle from "../ThemeToggle/ThemeToggle";
-import "./Auth.css";
+import { sendPasswordResetEmail } from "firebase/auth";
+import { auth } from "../../firebase";
+import { authErrorMessage, isValidEmail } from "../../utils/auth";
+import AuthLayout from "./AuthLayout";
 
 const RESEND_COOLDOWN_SECONDS = 30;
 
-const isValidEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value).toLowerCase());
-
 // After resetting on Firebase's hosted page, "Continue" brings the user back here.
-const continueUrl = () => `${window.location.origin}${import.meta.env.BASE_URL}login`;
+const continueUrl = () =>
+  `${window.location.origin}${import.meta.env.BASE_URL}login`;
 
-const sendResetLink = async (auth, email) => {
+const sendResetLink = async (email) => {
   try {
     await sendPasswordResetEmail(auth, email, { url: continueUrl() });
   } catch (error) {
@@ -30,20 +28,6 @@ const sendResetLink = async (auth, email) => {
   }
 };
 
-const friendlyError = (error) => {
-  switch (error?.code) {
-    case "auth/invalid-email":
-    case "auth/missing-email":
-      return "Enter a valid email address.";
-    case "auth/too-many-requests":
-      return "Too many reset requests. Please wait a few minutes and try again.";
-    case "auth/network-request-failed":
-      return "Network error. Check your connection and try again.";
-    default:
-      return "We couldn't send the reset email. Please try again.";
-  }
-};
-
 const ForgotPassword = () => {
   const location = useLocation();
   const [email, setEmail] = useState(location.state?.email || "");
@@ -54,7 +38,10 @@ const ForgotPassword = () => {
 
   useEffect(() => {
     if (cooldown <= 0) return undefined;
-    const timer = window.setTimeout(() => setCooldown((seconds) => seconds - 1), 1000);
+    const timer = window.setTimeout(
+      () => setCooldown((seconds) => seconds - 1),
+      1000,
+    );
     return () => window.clearTimeout(timer);
   }, [cooldown]);
 
@@ -68,7 +55,7 @@ const ForgotPassword = () => {
     try {
       setError("");
       setLoading(true);
-      await sendResetLink(getAuth(), normalizedEmail);
+      await sendResetLink(normalizedEmail);
       setSentTo(normalizedEmail);
       setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (err) {
@@ -77,7 +64,12 @@ const ForgotPassword = () => {
         setSentTo(normalizedEmail);
         setCooldown(RESEND_COOLDOWN_SECONDS);
       } else {
-        setError(friendlyError(err));
+        setError(
+          authErrorMessage(
+            err,
+            "We couldn’t send the reset email. Please try again.",
+          ),
+        );
       }
     } finally {
       setLoading(false);
@@ -89,106 +81,93 @@ const ForgotPassword = () => {
     requestReset(email);
   };
 
+  const switcher = (
+    <>
+      Remembered it?{" "}
+      <Link to="/login" state={{ email: sentTo || email }}>
+        Log in
+      </Link>
+    </>
+  );
+
+  const errorNotice = error && (
+    <p className="notice notice-danger" role="alert">
+      {error}
+    </p>
+  );
+
+  if (sentTo) {
+    return (
+      <AuthLayout
+        title="Check your email"
+        subtitle={
+          <>
+            If an account exists for <strong>{sentTo}</strong>, we’ve sent a
+            link to reset your password. It works for about an hour. If you
+            can’t find it, look in spam.
+          </>
+        }
+        switcher={switcher}
+      >
+        {errorNotice}
+        <div className="auth-form">
+          <button
+            type="button"
+            className="btn btn-primary btn-block"
+            onClick={() => requestReset(sentTo)}
+            disabled={loading || cooldown > 0}
+          >
+            {loading
+              ? "Sending…"
+              : cooldown > 0
+                ? `Resend email in ${cooldown}s`
+                : "Resend email"}
+          </button>
+          <button
+            type="button"
+            className="btn btn-quiet btn-block"
+            onClick={() => {
+              setSentTo("");
+              setError("");
+            }}
+          >
+            Use a different email
+          </button>
+        </div>
+      </AuthLayout>
+    );
+  }
+
   return (
-    <div className="auth-page">
-      <ThemeToggle className="theme-toggle-btn auth-theme-toggle" />
-      <div className="auth-form-panel">
-        <motion.div
-          className="auth-form-wrapper"
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
+    <AuthLayout
+      title="Reset your password"
+      subtitle="Enter your account email and we’ll send you a reset link."
+      switcher={switcher}
+    >
+      {errorNotice}
+      <form className="auth-form" onSubmit={handleSubmit} noValidate>
+        <div className="field">
+          <label htmlFor="reset-email">Email</label>
+          <input
+            id="reset-email"
+            className="input"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="you@example.com"
+            required
+          />
+        </div>
+        <button
+          type="submit"
+          className="btn btn-primary btn-block"
+          disabled={loading}
         >
-          <div className="auth-card">
-            {sentTo ? (
-              <div className="auth-sent" role="status" aria-live="polite">
-                <div className="auth-sent-icon" aria-hidden="true">
-                  <FaEnvelopeOpenText />
-                </div>
-                <div className="auth-card-header">
-                  <h2>Check your email</h2>
-                  <p>
-                    If an account exists for <strong>{sentTo}</strong>, we've sent a link to
-                    reset your password.
-                  </p>
-                </div>
-                <p className="auth-hint">
-                  The link expires in about an hour. Can't find it? Check your spam or
-                  promotions folder.
-                </p>
-
-                {error && <div className="auth-error">{error}</div>}
-
-                <div className="auth-actions">
-                  <Link
-                    to="/login"
-                    state={{ email: sentTo }}
-                    className="auth-submit-btn auth-link-btn"
-                  >
-                    Back to log in
-                  </Link>
-                  <button
-                    type="button"
-                    className="auth-secondary-btn"
-                    onClick={() => requestReset(sentTo)}
-                    disabled={loading || cooldown > 0}
-                  >
-                    {loading
-                      ? "Sending..."
-                      : cooldown > 0
-                        ? `Resend email in ${cooldown}s`
-                        : "Resend email"}
-                  </button>
-                  <button
-                    type="button"
-                    className="auth-text-btn"
-                    onClick={() => {
-                      setSentTo("");
-                      setError("");
-                    }}
-                  >
-                    Use a different email
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <>
-                <div className="auth-card-header">
-                  <h2>Forgot password?</h2>
-                  <p>Enter your account email and we'll send you a link to reset it.</p>
-                </div>
-
-                {error && <div className="auth-error">{error}</div>}
-
-                <form className="auth-form" onSubmit={handleSubmit} noValidate>
-                  <div className="auth-input-group">
-                    <label htmlFor="reset-email">Email</label>
-                    <input
-                      id="reset-email"
-                      type="email"
-                      autoComplete="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@gmail.com"
-                      autoFocus
-                      required
-                    />
-                  </div>
-
-                  <button type="submit" className="auth-submit-btn" disabled={loading}>
-                    {loading ? "Sending link..." : "Send reset link"}
-                  </button>
-                </form>
-              </>
-            )}
-          </div>
-
-          <div className="auth-switch">
-            Remembered it? <Link to="/login" state={{ email: sentTo || email }}>Log In</Link>
-          </div>
-        </motion.div>
-      </div>
-    </div>
+          {loading ? "Sending link…" : "Send reset link"}
+        </button>
+      </form>
+    </AuthLayout>
   );
 };
 

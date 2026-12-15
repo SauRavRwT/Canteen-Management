@@ -1,305 +1,102 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { database } from "../../firebase.js";
-import { ref, onValue } from "firebase/database";
-import OrderHistory from "./OrderHistory.jsx";
-import ChartComponent from "./ChartComponent.jsx";
-import SummaryComponent from "./SummaryComponent.jsx";
-import BestSellersComponent from "./BestSellersComponent.jsx";
-import AddProductForm from "./AddProductForm.jsx";
-import UpdateQuantityForm from "./UpdateQuantityForm.jsx";
-import { useNavigate } from 'react-router-dom';
-import useAdmin from '../../hooks/useAdmin.jsx';
-import { FaChartLine, FaBox, FaClipboardList } from "react-icons/fa";
+import { useState } from "react";
+import { Navigate } from "react-router-dom";
+import { motion } from "motion/react";
+import { useStore } from "../../StoreContext";
+import useAdmin from "../../hooks/useAdmin";
+import { useSales } from "../../hooks/useOrders";
+import { AdminSkeleton } from "../Skeleton/Skeleton";
+import AddProductForm from "./AddProductForm";
+import LinkOldOrders from "./LinkOldOrders";
+import OrderHistory from "./OrderHistory";
+import Overview from "./Overview";
+import UpdateQuantityForm from "./UpdateQuantityForm";
 import "./AdminPanel.css";
-import { AdminOverviewSkeleton, AdminProductsSkeleton, AdminTabsSkeleton } from "../Skeleton/Skeleton";
 
-const AdminPanel = () => {
-  const navigate = useNavigate();
-  const { isAdmin, loading: adminStatusLoading } = useAdmin();
+const TABS = [
+  { id: "overview", label: "Overview" },
+  { id: "products", label: "Products" },
+  { id: "orders", label: "Orders" },
+];
 
-
-  const [initialPrices, setInitialPrices] = useState({});
-  const [products, setProducts] = useState({});
-  const [rawSalesData, setRawSalesData] = useState(null);
-  const [activeTab, setActiveTab] = useState('overview');
-  const [salesLoading, setSalesLoading] = useState(true);
-  const [productsLoading, setProductsLoading] = useState(true);
-
-  const dateRanges = useMemo(() => {
-    const now = new Date();
-    return {
-      oneWeekAgo: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000),
-      oneMonthAgo: new Date(
-        now.getFullYear(),
-        now.getMonth() - 1,
-        now.getDate()
-      ),
-      oneYearAgo: new Date(
-        now.getFullYear() - 1,
-        now.getMonth(),
-        now.getDate()
-      ),
-    };
-  }, []);
-
-  const convertToChartFormat = useCallback(
-    (data) => {
-      return Object.entries(data)
-        .map(([id, value]) => ({
-          name: products[id]?.name || "Unknown Product",
-          value: value || 0,
-        }))
-        .filter((item) => item.name !== "Unknown Product");
-    },
-    [products]
-  );
-
-  const processData = useCallback(
-    (data) => {
-      if (!data)
-        return { weekly: [], monthly: [], yearly: [], bestSellers: [] };
-
-      const bestSellers = {};
-      const weekly = {};
-      const monthly = {};
-      const yearly = {};
-
-      Object.entries(data).forEach(([date, dailySales]) => {
-        if (!dailySales) return;
-
-        const saleDate = new Date(date);
-
-        Object.values(dailySales).forEach((sale) => {
-          if (!sale?.items?.length) return;
-
-          sale.items.forEach((item) => {
-            if (!item?.id || !item?.quantity || !item?.price) return;
-
-            bestSellers[item.id] = (bestSellers[item.id] || 0) + item.quantity;
-
-            const revenue = item.price * item.quantity;
-            const cost = (initialPrices[item.id] || 0) * item.quantity;
-            const profit = revenue - cost;
-
-            if (saleDate >= dateRanges.oneWeekAgo) {
-              weekly[item.id] = (weekly[item.id] || 0) + profit;
-            }
-            if (saleDate >= dateRanges.oneMonthAgo) {
-              monthly[item.id] = (monthly[item.id] || 0) + profit;
-            }
-            if (saleDate >= dateRanges.oneYearAgo) {
-              yearly[item.id] = (yearly[item.id] || 0) + profit;
-            }
-          });
-        });
-      });
-
-      const sortedBestSellers = Object.entries(bestSellers)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 5);
-
-      return {
-        weekly: convertToChartFormat(weekly),
-        monthly: convertToChartFormat(monthly),
-        yearly: convertToChartFormat(yearly),
-        bestSellers: sortedBestSellers.map(([id, quantity]) => ({
-          id,
-          name: products[id]?.name || "Unknown Product",
-          quantity,
-        })),
-      };
-    },
-    [dateRanges, initialPrices, products, convertToChartFormat]
-  );
-
-  useEffect(() => {
-    if (!adminStatusLoading && !isAdmin) {
-      navigate('/', { replace: true, state: null });
-    }
-  }, [adminStatusLoading, isAdmin, navigate]);
-
-  useEffect(() => {
-    const productsRef = ref(database, "products");
-    const productsUnsubscribe = onValue(productsRef, (snapshot) => {
-      const data = snapshot.val() || {};
-      const prices = Object.entries(data).reduce((acc, [id, product]) => {
-        acc[id] = product.initialPrice || 0;
-        return acc;
-      }, {});
-      setInitialPrices(prices);
-      setProducts(data);
-      setProductsLoading(false);
-    });
-
-    return () => productsUnsubscribe();
-  }, []);
-
-  useEffect(() => {
-    const salesRef = ref(database, "sales");
-    const salesUnsubscribe = onValue(salesRef, (snapshot) => {
-      const data = snapshot.val();
-      setRawSalesData(data);
-      setSalesLoading(false);
-    });
-
-    return () => salesUnsubscribe();
-  }, []);
-
-  const salesData = useMemo(() => {
-    if (!rawSalesData || Object.keys(products).length === 0) {
-      return { weekly: [], monthly: [], yearly: [], bestSellers: [] };
-    }
-    return processData(rawSalesData);
-  }, [rawSalesData, products, processData]);
-
-  const adminTabs = [
-    { id: 'overview', label: 'Overview', icon: FaChartLine },
-    { id: 'products', label: 'Products', icon: FaBox },
-    { id: 'orders', label: 'Orders', icon: FaClipboardList }
-  ];
+const Dashboard = () => {
+  const { menu } = useStore();
+  const { sales, loading, error } = useSales();
+  const [tab, setTab] = useState("overview");
 
   return (
-    <div className="admin-panel-container">
-      <div className="admin-wrapper">
-        <div className="admin-header">
-          <h1 className="admin-title">Admin Dashboard</h1>
-          <p className="admin-subtitle">Manage your canteen operations efficiently</p>
-        </div>
-
-        {adminStatusLoading && (
-          <>
-            <AdminTabsSkeleton activeTab={activeTab} />
-            <AdminOverviewSkeleton />
-          </>
-        )}
-
-        {!adminStatusLoading && isAdmin && (
-          <>
-            <div className="admin-tabs">
-              {adminTabs.map((tab) => (
-                <motion.button
-                  key={tab.id}
-                  className={`admin-tab ${activeTab === tab.id ? 'active' : ''}`}
-                  onClick={() => setActiveTab(tab.id)}
-                  whileHover={{ y: -2 }}
-                  whileTap={{ scale: 0.98 }}
-                >
-                  <tab.icon className="tab-icon" />
-                  {tab.label}
-                </motion.button>
-              ))}
-            </div>
-
-            <AnimatePresence mode="wait" initial={false}>
-              {activeTab === 'overview' && (
-                <motion.div
-                  key="overview"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.25, ease: "easeOut" }}
-                  className="admin-content"
-                >
-                  {salesLoading || productsLoading ? (
-                    <AdminOverviewSkeleton />
-                  ) : (
-                    <>
-                      <div className="admin-grid">
-                        <motion.div
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          transition={{ duration: 0.25, delay: 0.05, ease: "easeOut" }}
-                        >
-                          <ChartComponent
-                            data={salesData.weekly}
-                            title="Weekly Profit Distribution"
-                          />
-                          <SummaryComponent data={salesData.weekly} title="Weekly" />
-                        </motion.div>
-                        <motion.div
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          transition={{ duration: 0.25, delay: 0.1, ease: "easeOut" }}
-                        >
-                          <ChartComponent
-                            data={salesData.monthly}
-                            title="Monthly Profit Distribution"
-                          />
-                          <SummaryComponent data={salesData.monthly} title="Monthly" />
-                        </motion.div>
-                        <motion.div
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          transition={{ duration: 0.25, delay: 0.15, ease: "easeOut" }}
-                        >
-                          <ChartComponent
-                            data={salesData.yearly}
-                            title="Yearly Profit Distribution"
-                          />
-                          <SummaryComponent data={salesData.yearly} title="Yearly" />
-                        </motion.div>
-                      </div>
-                      <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ duration: 0.25, delay: 0.2, ease: "easeOut" }}
-                      >
-                        <BestSellersComponent bestSellers={salesData.bestSellers} />
-                      </motion.div>
-                    </>
-                  )}
-                </motion.div>
-              )}
-
-              {activeTab === 'products' && (
-                <motion.div
-                  key="products"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.25, ease: "easeOut" }}
-                  className="admin-content"
-                >
-                  {productsLoading ? (
-                    <AdminProductsSkeleton />
-                  ) : (
-                    <div className="admin-products-grid">
-                      <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ duration: 0.25, ease: "easeOut" }}
-                      >
-                        <AddProductForm />
-                      </motion.div>
-                      <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ duration: 0.25, delay: 0.05, ease: "easeOut" }}
-                      >
-                        <UpdateQuantityForm products={products} setProducts={setProducts} />
-                      </motion.div>
-                    </div>
-                  )}
-                </motion.div>
-              )}
-
-              {activeTab === 'orders' && (
-                <motion.div
-                  key="orders"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.25, ease: "easeOut" }}
-                  className="admin-content"
-                >
-                  <OrderHistory isAdmin={true} />
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </>
-        )}
+    <>
+      <div
+        className="segmented admin-tabs"
+        role="group"
+        aria-label="Admin sections"
+      >
+        {TABS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={tab === id}
+            onClick={() => setTab(id)}
+          >
+            {tab === id && (
+              <motion.span
+                className="segmented-thumb"
+                layoutId="admin-tab"
+                transition={{ type: "spring", stiffness: 500, damping: 38 }}
+              />
+            )}
+            {label}
+          </button>
+        ))}
       </div>
+
+      {(error || menu.error) && (
+        <p className="notice notice-danger admin-error" role="alert">
+          Some data couldn’t be loaded. Check your connection, then refresh the
+          page.
+        </p>
+      )}
+
+      {sales && <LinkOldOrders sales={sales} />}
+
+      {loading || menu.loading ? (
+        <AdminSkeleton />
+      ) : (
+        <motion.div
+          key={tab}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, ease: "easeOut" }}
+        >
+          {tab === "overview" && (
+            <Overview products={menu.products} sales={sales} />
+          )}
+          {tab === "products" && (
+            <div className="admin-forms">
+              <AddProductForm />
+              <UpdateQuantityForm products={menu.products} />
+            </div>
+          )}
+          {tab === "orders" && (
+            <OrderHistory products={menu.products} sales={sales} />
+          )}
+        </motion.div>
+      )}
+    </>
+  );
+};
+
+const AdminPanel = () => {
+  const { isAdmin, loading } = useAdmin();
+
+  if (!loading && !isAdmin) return <Navigate to="/" replace />;
+
+  return (
+    <div className="container">
+      <header className="page-heading">
+        <h1>Admin</h1>
+        <p>Sales, stock and orders for the whole canteen.</p>
+      </header>
+      {loading ? <AdminSkeleton /> : <Dashboard />}
     </div>
   );
 };

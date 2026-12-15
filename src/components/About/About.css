@@ -1,232 +1,96 @@
-.about-container {
-  flex: 1;
-  color: var(--text-primary);
-  overflow-x: hidden;
-  display: flex;
-  flex-direction: column;
+.about {
+  max-width: 1048px;
 }
 
-/* hero */
-.about-hero {
-  padding: 64px 20px;
-  text-align: center;
+.about section {
+  margin-bottom: 64px;
 }
 
-.hero-content {
-  max-width: 640px;
-  margin: 0 auto;
+.about-intro {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  align-items: center;
+  gap: 48px;
+  padding: 24px 0;
 }
 
-.hero-title {
-  font-size: clamp(1.85rem, 7vw, 2.75rem);
-  font-weight: 700;
+.about-intro h1 {
+  font-size: clamp(2.25rem, 5.5vw, 3.75rem);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.about-intro p {
+  max-width: 44ch;
+  margin: 14px 0 24px;
+  color: var(--text-2);
+  font-size: 1.125rem;
+}
+
+.about h2 {
+  margin-bottom: 20px;
+  font-size: 1.75rem;
+}
+
+.about h3 {
+  font-size: 1.25rem;
+}
+
+.about li p {
+  color: var(--text-2);
+}
+
+.about-features {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px;
+}
+
+.about-features svg {
   margin-bottom: 12px;
   color: var(--primary);
-  line-height: 1.15;
-  letter-spacing: -0.03em;
+  font-size: 1.5rem;
 }
 
-.hero-subtitle {
-  font-size: clamp(0.95rem, 3vw, 1.05rem);
-  color: var(--text-secondary);
-  margin-bottom: 28px;
-  line-height: 1.65;
-}
-
-.cta-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 28px;
-  font-size: 0.95rem;
-  font-weight: 600;
-  font-family: inherit;
-  background: var(--primary);
-  color: white;
-  border: none;
-  border-radius: var(--radius-full);
-  cursor: pointer;
-  transition:
-    background-color 0.25s var(--ease),
-    transform 0.25s var(--ease),
-    box-shadow 0.25s var(--ease);
-  box-shadow: var(--shadow-md);
-}
-
-.cta-button:hover {
-  background: var(--primary-hover);
-  transform: scale(1.03);
-  box-shadow: var(--shadow-lg);
-}
-
-/* sections */
-.about-container > section {
-  padding: 48px 20px;
-}
-
-.section-header {
-  text-align: center;
-  margin: 0 auto 36px;
-  max-width: 640px;
-}
-
-.section-header h2 {
-  font-size: clamp(1.4rem, 5vw, 1.85rem);
-  font-weight: 700;
-  margin-bottom: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  color: var(--primary);
-  letter-spacing: -0.025em;
-}
-
-.section-header p {
-  font-size: clamp(0.9rem, 2.5vw, 1rem);
-  color: var(--text-secondary);
-  line-height: 1.65;
-}
-
-/* features grid */
-.features-grid {
+.about-steps {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 12px;
-  max-width: 900px;
-  margin: 0 auto;
-}
-
-.feature-card {
-  background: var(--glass-bg-strong);
-  border: 0.5px solid var(--glass-border);
-  padding: 24px 20px;
-  border-radius: var(--radius-xl);
-  text-align: center;
-  box-shadow: var(--shadow-sm);
-  transition:
-    transform 0.3s var(--spring),
-    box-shadow 0.3s var(--ease);
-}
-
-.feature-card:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-md);
-}
-
-.feature-icon {
-  font-size: 1.75rem;
-  color: var(--primary);
-  margin-bottom: 10px;
-}
-
-.feature-card h3 {
-  font-size: 1rem;
-  margin-bottom: 6px;
-  color: var(--text-primary);
-  font-weight: 700;
-}
-
-.feature-card p {
-  color: var(--text-secondary);
-  line-height: 1.55;
-  font-size: 0.88rem;
-}
-
-/* workflow timeline */
-.workflow-timeline {
-  max-width: 640px;
-  margin: 0 auto;
-}
-
-.workflow-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  margin-bottom: 14px;
-}
-
-.step-number {
-  min-width: 40px;
-  width: 40px;
-  height: 40px;
-  background: var(--primary);
-  color: white;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 1rem;
-  flex-shrink: 0;
-}
-
-.step-content {
-  background: var(--glass-bg-strong);
-  padding: 14px 16px;
-  border-radius: var(--radius-md);
-  flex: 1;
-  border: 0.5px solid var(--glass-border);
-  /* border-left: 3px solid var(--primary); */
-}
-
-.step-content h4 {
-  font-size: 0.95rem;
-  margin-bottom: 4px;
-  color: var(--text-primary);
-  font-weight: 700;
-}
-
-.step-content p {
-  color: var(--text-secondary);
-  margin: 0;
-  font-size: 0.88rem;
-}
-
-.github-link-btn {
-  display: inline-flex;
-  align-items: center;
   gap: 8px;
-  padding: 10px 16px;
-  background: var(--bg-inset);
-  color: var(--text-primary);
-  text-decoration: none;
-  border-radius: var(--radius-md);
-  font-weight: 500;
-  transition: background-color 0.2s var(--ease);
 }
 
-.github-link-btn:hover {
-  background: var(--border-strong);
-  color: var(--text-primary);
+.about-steps li {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  align-items: start;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
 }
 
-.section-project-link {
-  display: flex;
-  justify-content: center;
+.about-steps li > span {
+  color: var(--primary);
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 0.95;
 }
 
-/* responsive */
-@media (max-width: 768px) {
-  .about-hero {
-    padding: 40px 16px;
+@media (max-width: 720px) {
+  .about section {
+    margin-bottom: 44px;
   }
-  .about-container > section {
-    padding: 32px 16px;
-  }
-  .features-grid {
+
+  .about-intro {
     grid-template-columns: 1fr;
+    gap: 28px;
+    padding: 8px 0;
   }
 
-  .workflow-item {
-    align-items: flex-start;
+  .about-intro .thali {
+    width: 240px;
+    margin: 0 auto;
   }
-}
 
-@media (max-width: 480px) {
-  .step-number {
-    min-width: 36px;
-    width: 36px;
-    height: 36px;
+  .about-features {
+    grid-template-columns: 1fr;
+    gap: 24px;
   }
 }

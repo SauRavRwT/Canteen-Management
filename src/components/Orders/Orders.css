@@ -1,97 +1,79 @@
-.orders-page-heading {
-  margin-bottom: 1.25rem;
+.orders {
+  max-width: 808px;
 }
 
-.orders-page-heading p {
-  margin-top: 0.35rem;
-  color: var(--text-secondary);
+.orders-toolbar {
+  display: grid;
+  grid-template-columns: 1fr 190px;
+  gap: 12px;
+  margin-bottom: 20px;
 }
 
-.orders-history {
-  margin-top: 1rem;
-  overflow: hidden;
-}
-
-.orders-history-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.orders-history-title {
-  margin: 0;
-  color: var(--text-primary);
-  font-size: 1.1rem;
-  font-weight: 700;
-}
-
-.orders-search-input {
-  max-width: 300px;
-}
-
-.orders-history-content {
-  padding: 1.25rem;
-}
-
-.orders-history-table {
-  width: 100%;
-}
-
-.orders-sort-button {
-  padding: 0;
-  border: 0;
-  color: inherit;
-  background: transparent;
-  font: inherit;
-  cursor: pointer;
-}
-
-.orders-sort-button:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-
-.orders-date {
-  white-space: nowrap;
-}
-
-.orders-id {
-  font-family: monospace;
-  font-size: 0.85rem;
-}
-
-.orders-item {
-  margin-bottom: 0.25rem;
-}
-
-.orders-item-quantity,
-.orders-total {
-  color: var(--primary);
-  font-weight: 700;
-}
-
-.orders-item-price {
-  color: var(--text-muted);
-  font-size: 0.8rem;
-}
-
-.orders-empty-state {
-  color: var(--text-secondary);
+.orders-none {
+  padding: 32px 0;
+  color: var(--text-2);
   text-align: center;
 }
 
-@media (max-width: 600px) {
-  .orders-history-header,
-  .orders-history-content {
-    padding: 1rem;
+.order-list {
+  display: grid;
+  gap: 16px;
+}
+
+.order {
+  padding: 20px;
+}
+
+.order-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.order-top h2 {
+  font-size: 1.1875rem;
+}
+
+.order-top p {
+  color: var(--text-2);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.order-items {
+  margin: 14px 0;
+  padding: 12px 0;
+  border-block: 1px solid var(--line);
+}
+
+.order-items li {
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  gap: 4px;
+  padding: 3px 0;
+}
+
+.order-qty {
+  color: var(--text-2);
+}
+
+.order-price {
+  font-variant-numeric: tabular-nums;
+}
+
+.order-total {
+  display: flex;
+  justify-content: space-between;
+  font-size: 1.0625rem;
+}
+
+@media (max-width: 480px) {
+  .orders-toolbar {
+    grid-template-columns: 1fr;
   }
 
-  .orders-search-input {
-    max-width: none;
-    width: 100%;
+  .order {
+    padding: 16px;
   }
 }

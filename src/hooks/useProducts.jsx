@@ -1,44 +1,44 @@
-import { useState, useEffect } from "react";
-import { ref, onValue, update } from "firebase/database";
+import { useEffect, useState } from "react";
+import { onValue, ref } from "firebase/database";
 import { database } from "../firebase";
 
+/** Live product list, cleaned up so the UI can rely on every field. */
 const useProducts = () => {
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [state, setState] = useState({
+    products: [],
+    loading: true,
+    error: false,
+  });
 
-  useEffect(() => {
-    const productsRef = ref(database, "products");
-    const unsubscribe = onValue(productsRef, (snapshot) => {
-      const data = snapshot.val();
-      const productList = data
-        ? Object.keys(data).map((key) => ({
-            id: key,
-            ...data[key],
-          }))
-        : [];
-      setProducts(productList);
-      setLoading(false);
-    });
+  useEffect(
+    () =>
+      onValue(
+        ref(database, "products"),
+        (snapshot) => {
+          const products = Object.entries(snapshot.val() ?? {})
+            .filter(([, product]) => product)
+            .map(([key, product]) => ({
+              ...product,
+              // The database key is the id that every write uses.
+              id: key,
+              name: product.name || "Unnamed dish",
+              price: Number(product.price) || 0,
+              // Products added from the admin form used to be saved as "initialPrices".
+              initialPrice:
+                Number(product.initialPrice ?? product.initialPrices) || 0,
+              quantity: Math.max(0, Number(product.quantity) || 0),
+            }));
+          setState({ products, loading: false, error: false });
+        },
+        (error) => {
+          console.error("Error loading products:", error);
+          setState({ products: [], loading: false, error: true });
+        },
+      ),
+    [],
+  );
 
-    return () => unsubscribe();
-  }, []);
-
-  const updateProductQuantity = (id, newQuantity) => {
-    const productRef = ref(database, `products/${id}`);
-    update(productRef, { quantity: newQuantity })
-      .then(() => {
-        // console.log("Product quantity updated successfully.");
-      })
-      .catch((error) => {
-        console.error("Error updating product quantity:", error);
-      });
-  };
-
-  return {
-    products,
-    loading,
-    updateProductQuantity,
-  };
+  return state;
 };
 
 export default useProducts;

@@ -1,47 +1,44 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import {
-  getAuth,
   createUserWithEmailAndPassword,
   sendEmailVerification,
   signOut,
 } from "firebase/auth";
-import { motion } from "framer-motion";
-import ThemeToggle from "../ThemeToggle/ThemeToggle";
-import "./Auth.css";
+import { auth } from "../../firebase";
+import { useAuth } from "../../AuthContext";
+import { authErrorMessage, isValidEmail } from "../../utils/auth";
+import AuthLayout from "./AuthLayout";
+import PasswordField from "./PasswordField";
 
 const SignUp = () => {
+  const navigate = useNavigate();
+  const { currentUser } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [splitEmail, setSplitEmail] = useState("");
-  const navigate = useNavigate();
 
-  const validateEmail = (email) => {
-    const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return re.test(String(email).toLowerCase());
-  };
+  if (currentUser?.emailVerified) return <Navigate to="/" replace />;
 
-  const handleEmailChange = (e) => {
-    setEmail(e.target.value);
-    setSplitEmail(e.target.value.split("@")[0] || "");
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!validateEmail(email)) {
-      setError("Invalid email format");
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    const address = email.trim();
+    if (!isValidEmail(address)) {
+      setError("Enter a valid email address.");
+      return;
+    }
+    if (password.length < 6) {
+      setError("Choose a password with at least 6 characters.");
       return;
     }
     let accountCreated = false;
+    setError("");
+    setLoading(true);
     try {
-      setError("");
-      setLoading(true);
-      const auth = getAuth();
       const { user } = await createUserWithEmailAndPassword(
         auth,
-        email,
+        address,
         password,
       );
       accountCreated = true;
@@ -49,15 +46,19 @@ const SignUp = () => {
       await signOut(auth);
       navigate("/login", {
         state: {
-          message: `We sent a verification link to ${email}. Verify your email before signing in.`,
+          email: address,
+          message: `We sent a verification link to ${address}. Open it, then log in.`,
         },
       });
     } catch (err) {
+      console.error("Error creating account:", err);
       setError(
         accountCreated
-          ? "Your account was created, but setup didn't finish. Sign in to request another verification email. " +
-              err.message
-          : "Failed to create an account: " + err.message,
+          ? "Your account was created, but we couldn’t send the verification email. Log in to get a new one."
+          : authErrorMessage(
+              err,
+              "We couldn’t create your account. Please try again.",
+            ),
       );
     } finally {
       setLoading(false);
@@ -65,74 +66,51 @@ const SignUp = () => {
   };
 
   return (
-    <div className="auth-page">
-      <ThemeToggle className="theme-toggle-btn auth-theme-toggle" />
-      {/* Form Panel */}
-      <div className="auth-form-panel">
-        <motion.div
-          className="auth-form-wrapper"
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
+    <AuthLayout
+      title="Create your account"
+      subtitle="You’ll need to confirm your email before your first order."
+      switcher={
+        <>
+          Already have an account? <Link to="/login">Log in</Link>
+        </>
+      }
+    >
+      {error && (
+        <p className="notice notice-danger" role="alert">
+          {error}
+        </p>
+      )}
+
+      <form className="auth-form" onSubmit={handleSubmit} noValidate>
+        <div className="field">
+          <label htmlFor="signup-email">Email</label>
+          <input
+            id="signup-email"
+            className="input"
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            autoComplete="email"
+            placeholder="you@example.com"
+            required
+          />
+        </div>
+        <PasswordField
+          id="signup-password"
+          hint="At least 6 characters."
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          autoComplete="new-password"
+        />
+        <button
+          type="submit"
+          className="btn btn-primary btn-block"
+          disabled={loading}
         >
-          <div className="auth-card">
-            <div className="auth-card-header">
-              <h2>Create account</h2>
-              <p>Get started with your free account</p>
-            </div>
-
-            {email && (
-              <div className="auth-avatar">
-                <img
-                  src={`https://ui-avatars.com/api/?name=${splitEmail}&background=E23744&color=fff&size=88`}
-                  alt="profile"
-                />
-              </div>
-            )}
-
-            {error && <div className="auth-error">{error}</div>}
-
-            <form className="auth-form" onSubmit={handleSubmit}>
-              <div className="auth-input-group">
-                <label htmlFor="signup-email">Email</label>
-                <input
-                  id="signup-email"
-                  type="email"
-                  value={email}
-                  onChange={handleEmailChange}
-                  placeholder="you@gmail.com"
-                  required
-                />
-              </div>
-
-              <div className="auth-input-group">
-                <label htmlFor="signup-password">Password</label>
-                <input
-                  id="signup-password"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Create a strong password"
-                  required
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="auth-submit-btn"
-                disabled={loading}
-              >
-                {loading ? "Creating account..." : "Sign Up"}
-              </button>
-            </form>
-          </div>
-
-          <div className="auth-switch">
-            Already have an account? <Link to="/login">Log In</Link>
-          </div>
-        </motion.div>
-      </div>
-    </div>
+          {loading ? "Creating account…" : "Create account"}
+        </button>
+      </form>
+    </AuthLayout>
   );
 };
 

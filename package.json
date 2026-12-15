@@ -2,7 +2,7 @@
   "name": "canteen-management",
   "homepage": "https://sauravrwt.github.io/Canteen-Management/",
   "private": true,
-  "version": "4.0.0",
+  "version": "4.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,14 +10,17 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "predeploy": "npm run build",
-    "deploy": "gh-pages -d dist"
+    "deploy": "gh-pages -d dist",
+    "format": "prettier --write \"src/**/*.{js,jsx,css}\" \"*.{js,mjs,md}\""
   },
   "dependencies": {
     "bootstrap": "^5.3.8",
     "dotenv": "^17.4.2",
     "firebase": "^12.12.1",
     "jspdf": "^4.2.1",
+    "lenis": "^1.3.30",
     "motion": "^12.38.0",
+    "prettier": "^3.10.3",
     "react": "^19.2.5",
     "react-bootstrap": "^2.10.10",
     "react-dom": "^19.2.5",

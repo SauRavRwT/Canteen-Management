@@ -1,202 +1,118 @@
-import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
-import { FaShoppingCart, FaChartBar, FaBox, FaGithub } from "react-icons/fa";
+import { Link } from "react-router-dom";
+import { motion } from "motion/react";
+import { FaBox, FaChartBar, FaGithub, FaShoppingBag } from "react-icons/fa";
+import Thali from "../ui/Thali";
 import "./About.css";
-import { useAuth } from "../../AuthContext";
-import Footer from "../Footer/Footer";
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.12 },
-  },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.45, ease: "easeOut" },
-  },
-};
-
-const cardVariants = {
-  hidden: { opacity: 0, y: 12 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.4 } },
-};
 
 const features = [
   {
-    icon: FaShoppingCart,
+    icon: FaShoppingBag,
     title: "Simple ordering",
-    description: "Browse available items and place an order from one menu.",
+    description: "Browse what’s available and order it all from one menu.",
   },
   {
     icon: FaBox,
-    title: "Inventory management",
-    description: "Keep product availability and stock quantities up to date.",
+    title: "Live stock",
+    description:
+      "Dishes sell out in real time, so you only order what’s there.",
   },
   {
     icon: FaChartBar,
-    title: "Order administration",
+    title: "One place to run it",
     description:
-      "Give administrators a central place to review orders and sales.",
+      "Administrators manage dishes, stock, orders and sales together.",
   },
 ];
 
-const workflowSteps = [
+const steps = [
   {
-    step: 1,
     title: "Browse the menu",
-    description: "Sign in and choose from the available canteen items.",
+    description: "Log in and choose from the dishes on the counter.",
   },
   {
-    step: 2,
-    title: "Place an order",
-    description: "Add items to your cart and submit your order.",
+    title: "Place your order",
+    description: "Add dishes to your cart, check the bill and confirm.",
   },
   {
-    step: 3,
-    title: "Manage operations",
-    description: "Administrators can review orders and update the menu.",
+    title: "Keep the receipt",
+    description:
+      "A PDF receipt downloads, and the order is saved to your history.",
   },
 ];
 
-const About = () => {
-  const navigate = useNavigate();
-  const { currentUser } = useAuth();
-
-  useEffect(() => {
-    if (!currentUser) navigate("/login");
-  }, [currentUser, navigate]);
-
-  const inView = { once: true, margin: "-100px" };
-
-  return (
-    <div className="about-container">
-      {/* Hero */}
-      <motion.div
-        className="about-hero"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.5 }}
-      >
-        <motion.div
-          className="hero-content"
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
-        >
-          <motion.h1 variants={itemVariants} className="hero-title">
-            About the Canteen Management System
-          </motion.h1>
-          <motion.p variants={itemVariants} className="hero-subtitle">
-            A platform for browsing the menu, placing orders, and managing
-            canteen operations.
-          </motion.p>
-          <motion.button
-            variants={itemVariants}
-            className="cta-button"
-            onClick={() => navigate("/")}
-          >
-            <FaShoppingCart /> Start ordering
-          </motion.button>
-        </motion.div>
-      </motion.div>
-
-      {/* Overview */}
-      <motion.section
-        className="section-overview"
-        variants={containerVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={inView}
-      >
-        <motion.div variants={itemVariants} className="section-header">
-          <h2>What you can do</h2>
-          <p>
-            Customers can order from the current menu, while administrators can
-            manage products, stock, and incoming orders.
-          </p>
-        </motion.div>
-
-        <motion.div
-          className="features-grid"
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={inView}
-        >
-          {features.map((feature) => {
-            const Icon = feature.icon;
-            return (
-              <motion.div
-                key={feature.title}
-                className="feature-card"
-                variants={cardVariants}
-              >
-                <div className="feature-icon">
-                  <Icon />
-                </div>
-                <h3>{feature.title}</h3>
-                <p>{feature.description}</p>
-              </motion.div>
-            );
-          })}
-        </motion.div>
-      </motion.section>
-
-      {/* Workflow */}
-      <motion.section
-        className="section-workflow"
-        variants={containerVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={inView}
-      >
-        <motion.div variants={itemVariants} className="section-header">
-          <h2>How it works</h2>
-        </motion.div>
-        <div className="workflow-timeline">
-          {workflowSteps.map((item) => (
-            <motion.div
-              key={item.step}
-              className="workflow-item"
-              variants={itemVariants}
-            >
-              <div className="step-number">{item.step}</div>
-              <div className="step-content">
-                <h4>{item.title}</h4>
-                <p>{item.description}</p>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      </motion.section>
-
-      <motion.section
-        className="section-project-link"
-        variants={containerVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={inView}
-      >
-        <motion.a
-          href="https://github.com/SauRavRwT/Canteen-Management"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="github-link-btn"
-          variants={itemVariants}
-        >
-          <FaGithub /> View on GitHub
-        </motion.a>
-      </motion.section>
-      <Footer />
-    </div>
-  );
+const reveal = {
+  initial: { opacity: 0, y: 24 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, margin: "-60px" },
 };
+
+const About = () => (
+  <div className="container about">
+    <section className="about-intro">
+      <div>
+        <h1>The canteen, without the queue</h1>
+        <p>
+          Canteen is a web app for browsing the menu, placing orders and running
+          the counter behind it.
+        </p>
+        <Link to="/" className="btn btn-primary">
+          Start an order
+        </Link>
+      </div>
+      <motion.div
+        initial={{ rotate: -40, opacity: 0 }}
+        animate={{ rotate: 0, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 60, damping: 14 }}
+      >
+        <Thali />
+      </motion.div>
+    </section>
+
+    <section>
+      <h2>What you can do</h2>
+      <ul className="about-features">
+        {features.map(({ icon: Icon, title, description }, index) => (
+          <motion.li
+            key={title}
+            {...reveal}
+            transition={{ duration: 0.4, delay: index * 0.07, ease: "easeOut" }}
+          >
+            <Icon aria-hidden="true" />
+            <h3>{title}</h3>
+            <p>{description}</p>
+          </motion.li>
+        ))}
+      </ul>
+    </section>
+
+    <section>
+      <h2>How it works</h2>
+      <ol className="about-steps">
+        {steps.map(({ title, description }, index) => (
+          <motion.li
+            key={title}
+            {...reveal}
+            transition={{ duration: 0.4, delay: index * 0.07, ease: "easeOut" }}
+          >
+            <span aria-hidden="true">{index + 1}</span>
+            <div>
+              <h3>{title}</h3>
+              <p>{description}</p>
+            </div>
+          </motion.li>
+        ))}
+      </ol>
+    </section>
+
+    <a
+      href="https://github.com/SauRavRwT/Canteen-Management"
+      target="_blank"
+      rel="noopener noreferrer"
+      className="btn btn-quiet"
+    >
+      <FaGithub aria-hidden="true" /> View the code on GitHub
+    </a>
+  </div>
+);
 
 export default About;

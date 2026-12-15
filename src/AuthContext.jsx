@@ -1,14 +1,9 @@
-import {
-  createContext,
-  useState,
-  useContext,
-  useEffect,
-  useMemo,
-} from "react";
+import { createContext, useState, useContext, useEffect, useMemo } from "react";
 import { getAuth, onAuthStateChanged } from "firebase/auth";
 
 const AuthContext = createContext();
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   return useContext(AuthContext);
 }
@@ -32,12 +27,8 @@ export function AuthProvider({ children }) {
       currentUser,
       loading,
     }),
-    [currentUser, loading]
+    [currentUser, loading],
   );
 
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

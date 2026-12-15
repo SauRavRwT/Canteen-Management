@@ -1,12 +1,12 @@
-import { useState, useEffect } from 'react';
-import { ref, get } from 'firebase/database';
-import { database } from '../firebase';
-import { useAuth } from '../AuthContext';
+import { useState, useEffect } from "react";
+import { ref, get } from "firebase/database";
+import { database } from "../firebase";
+import { useAuth } from "../AuthContext";
 
 // Last verified admin status, remembered per browser. It is only a display hint
 // (so the header doesn't pop an "Admin" link in and shift the nav on every
 // load); access is still decided by the live database check below.
-const ADMIN_HINT_KEY = 'canteen:admin-hint';
+const ADMIN_HINT_KEY = "canteen:admin-hint";
 
 export const readAdminHint = (uid) => {
   try {
@@ -42,9 +42,10 @@ const useAdmin = () => {
   useEffect(() => {
     let isCurrent = true;
 
-    if (!userId) return () => {
-      isCurrent = false;
-    };
+    if (!userId)
+      return () => {
+        isCurrent = false;
+      };
 
     const adminRef = ref(database, `admins/${userId}`);
     get(adminRef)
@@ -70,7 +71,9 @@ const useAdmin = () => {
     isAdmin: statusMatchesUser && status.isAdmin,
     loading,
     // Verified status once known, otherwise the remembered hint.
-    showAdminLink: loading ? readAdminHint(userId) : statusMatchesUser && status.isAdmin,
+    showAdminLink: loading
+      ? readAdminHint(userId)
+      : statusMatchesUser && status.isAdmin,
   };
 };
 

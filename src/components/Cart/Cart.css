@@ -1,0 +1,155 @@
+.cart-bar {
+  display: none;
+}
+
+.cart-lines {
+  margin-bottom: 8px;
+}
+
+.cart-lines li {
+  overflow: hidden;
+}
+
+.cart-line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.cart-line-image {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-sm);
+  background: var(--fill);
+  overflow: hidden;
+}
+
+.cart-line .stepper.is-active {
+  border-color: var(--line-strong);
+  background: none;
+  color: var(--primary);
+}
+
+.cart-line-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.cart-line-info h3 {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.cart-line-info p {
+  color: var(--text-2);
+}
+
+.cart-line-info .cart-line-warning {
+  color: var(--warning);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.bill {
+  margin-top: 20px;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: var(--fill);
+}
+
+.bill div {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.bill .bill-total {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line-strong);
+  color: var(--text);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.cart-notice {
+  margin-bottom: 12px;
+}
+
+.cart-submit {
+  justify-content: space-between;
+  min-height: 54px;
+  font-size: 1.0625rem;
+}
+
+.order-placed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 24px 0;
+  text-align: center;
+}
+
+.order-placed .thali {
+  width: 200px;
+  margin-bottom: 12px;
+}
+
+.order-placed h3 {
+  font-size: 1.75rem;
+}
+
+.order-placed p {
+  max-width: 34ch;
+  margin-bottom: 16px;
+  color: var(--text-2);
+}
+
+@media (max-width: 720px) {
+  .cart-bar {
+    position: fixed;
+    right: 12px;
+    bottom: calc(var(--tabbar-height) + 10px);
+    left: 12px;
+    z-index: 49;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 56px;
+    padding: 8px 18px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--primary);
+    box-shadow: var(--shadow-lg);
+    color: var(--on-primary);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .cart-bar strong::before {
+    content: "|";
+    margin: 0 10px;
+    font-weight: 400;
+    opacity: 0.6;
+  }
+
+  .cart-bar-cta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+  }
+
+  .cart-bar-cta svg {
+    font-size: 0.75rem;
+  }
+}

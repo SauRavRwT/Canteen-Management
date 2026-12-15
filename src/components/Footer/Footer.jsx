@@ -1,29 +1,22 @@
 import { FaHeart } from "react-icons/fa";
 import "./Footer.css";
 
-const Footer = () => {
-  const currentYear = new Date().getFullYear();
-
-  return (
-    <footer className="app-footer">
-      <div className="footer-bottom">
-        <div className="copyright">
-          &copy; {currentYear} Canteen Management System. All rights reserved.
-        </div>
-        <div className="footer-credits">
-          Made with <FaHeart className="heart-icon" /> by
-          <a
-            href="https://github.com/SauRavRwT"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="developer-link"
-          >
-            Saurav Rawat
-          </a>
-        </div>
-      </div>
-    </footer>
-  );
-};
+const Footer = () => (
+  <footer className="footer">
+    <div className="container footer-row">
+      <p>© {new Date().getFullYear()} Canteen </p>
+      <p>
+        Made with <FaHeart role="img" aria-label="love" /> by{" "}
+        <a
+          href="https://github.com/SauRavRwT"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Saurav Rawat
+        </a>
+      </p>
+    </div>
+  </footer>
+);
 
 export default Footer;

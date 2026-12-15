@@ -1,212 +1,153 @@
-import { useState, useEffect } from "react";
-import { ref, update } from "firebase/database";
+import { useEffect, useMemo, useState } from "react";
+import { increment, ref, serverTimestamp, update } from "firebase/database";
 import { database } from "../firebase";
-import jsPDF from "jspdf";
+import { roundMoney, TAX_RATE } from "../utils/format";
+import { downloadReceipt } from "../utils/receipt";
 
-export const useCart = (
-  originalQuantities,
-  currentUser,
-  updateProductQuantity,
-) => {
-  const [cart, setCart] = useState(() => {
-    try {
-      const saved = localStorage.getItem("cart");
-      return saved ? JSON.parse(saved) : [];
-    } catch (error) {
-      console.error("Failed to parse cart from localStorage:", error);
-      return [];
-    }
-  });
+const CART_KEY = "cart";
 
-  const [showCartModal, setShowCartModal] = useState(false);
-  const [showCheckoutToast, setShowCheckoutToast] = useState(false);
+// Only ids and quantities are stored; names, prices and stock always come from
+// the live menu, so a saved cart can never order at an old price.
+const readCart = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CART_KEY)) ?? [];
+    return saved
+      .filter((item) => item?.id != null && item.quantity > 0)
+      .map((item) => ({ id: String(item.id), quantity: item.quantity }));
+  } catch {
+    return [];
+  }
+};
 
-  // Persist cart to localStorage whenever it changes
+export const useCart = (products, currentUser) => {
+  const [items, setItems] = useState(readCart);
+
   useEffect(() => {
     try {
-      localStorage.setItem("cart", JSON.stringify(cart));
-    } catch (error) {
-      console.error("Failed to save cart to localStorage:", error);
+      localStorage.setItem(CART_KEY, JSON.stringify(items));
+    } catch {
+      // Storage unavailable: the cart still works until the page is closed.
     }
-  }, [cart]);
+  }, [items]);
 
-  const generatePDF = (cartData, total, userName) => {
-    const doc = new jsPDF();
-    const pageWidth = doc.internal.pageSize.width;
-    const date = new Date().toLocaleDateString();
-    const time = new Date().toLocaleTimeString();
-
-    // Header
-    doc.setFontSize(22);
-    doc.setFont("helvetica", "bold");
-    doc.text("CANTEEN RECEIPT", pageWidth / 2, 15, { align: "center" });
-
-    doc.setFontSize(12);
-    doc.setFont("helvetica", "normal");
-    doc.text(`Date: ${date}`, 10, 30);
-    doc.text(`Time: ${time}`, 10, 37);
-    doc.text(`Customer: ${userName}`, 10, 44);
-
-    // Line separator
-    doc.setLineWidth(0.5);
-    doc.line(10, 50, pageWidth - 10, 50);
-
-    // Column headers
-    doc.setFont("helvetica", "bold");
-    doc.text("Item", 10, 60);
-    doc.text("Qty", 120, 60, { align: "right" });
-    doc.text("Price", 140, 60, { align: "right" });
-    doc.text("Amount", 190, 60, { align: "right" });
-
-    // Items
-    doc.setFont("helvetica", "normal");
-    let y = 70;
-    cartData.forEach((product) => {
-      doc.text(product.name, 10, y);
-      doc.text(product.quantity.toString(), 120, y, { align: "right" });
-      doc.text(product.price.toFixed(2), 140, y, { align: "right" });
-      doc.text((product.quantity * product.price).toFixed(2), 190, y, {
-        align: "right",
+  const lines = useMemo(() => {
+    const menu = new Map(products.map((product) => [product.id, product]));
+    return items
+      .filter((item) => menu.has(item.id))
+      .map((item) => {
+        const { quantity: stock, ...product } = menu.get(item.id);
+        return { ...product, stock, quantity: item.quantity };
       });
-      y += 10;
-    });
+  }, [items, products]);
 
-    // Footer
-    const totalY = y + 10;
-    doc.line(10, totalY - 5, pageWidth - 10, totalY - 5);
-    doc.setFont("helvetica", "bold");
-    doc.text("Total Amount:", 140, totalY, { align: "right" });
-    doc.text(`$${total.toFixed(2)}`, 190, totalY, { align: "right" });
+  const count = lines.reduce((sum, line) => sum + line.quantity, 0);
+  const subtotal = roundMoney(
+    lines.reduce((sum, line) => sum + line.price * line.quantity, 0),
+  );
+  const tax = roundMoney(subtotal * TAX_RATE);
+  const total = roundMoney(subtotal + tax);
+  const hasStockProblem = lines.some((line) => line.quantity > line.stock);
 
-    // Thank you note
-    doc.setFontSize(14);
-    doc.setFont("helvetica", "italic");
-    doc.text("Thank you for dining with us!", pageWidth / 2, totalY + 20, {
-      align: "center",
-    });
+  const quantityOf = (id) =>
+    items.find((item) => item.id === id)?.quantity ?? 0;
 
-    doc.save(
-      `Canteen-Bill-${date.replace(/\//g, "-")}-${time.replace(/:/g, "-")}.pdf`,
-    );
-  };
-
-  const addToCart = (product) => {
-    setCart((prevCart) => {
-      const productInCart = prevCart.find((p) => p.id === product.id);
-      if (productInCart) {
-        return prevCart.map((p) =>
-          p.id === product.id ? { ...p, quantity: p.quantity + 1 } : p,
-        );
-      }
-      return [...prevCart, { ...product, quantity: 1 }];
-    });
-    setShowCartModal(true);
-  };
-
-  const incrementQuantity = (productId) => {
-    const availableQuantity =
-      originalQuantities[productId] -
-      (cart.find((p) => p.id === productId)?.quantity || 0);
-    if (availableQuantity > 0) {
-      setCart((prevCart) =>
-        prevCart.map((p) =>
-          p.id === productId ? { ...p, quantity: p.quantity + 1 } : p,
-        ),
+  const add = (product) => {
+    const stock =
+      products.find((item) => item.id === product.id)?.quantity ?? 0;
+    setItems((previous) => {
+      const existing = previous.find((item) => item.id === product.id);
+      if ((existing?.quantity ?? 0) >= stock) return previous;
+      if (!existing) return [...previous, { id: product.id, quantity: 1 }];
+      return previous.map((item) =>
+        item.id === product.id
+          ? { ...item, quantity: item.quantity + 1 }
+          : item,
       );
-    }
-  };
-
-  const decrementQuantity = (productId) => {
-    const productInCart = cart.find((p) => p.id === productId);
-    if (productInCart && productInCart.quantity > 1) {
-      setCart((prevCart) =>
-        prevCart.map((p) =>
-          p.id === productId ? { ...p, quantity: p.quantity - 1 } : p,
-        ),
-      );
-    }
-  };
-
-  const removeFromCart = (product) => {
-    setCart((prevCart) => prevCart.filter((p) => p.id !== product.id));
-  };
-
-  const clearCart = () => {
-    setCart([]);
-  };
-
-  const calculateTotal = () => {
-    return cart.reduce(
-      (total, product) => total + product.price * product.quantity,
-      0,
-    );
-  };
-
-  const checkout = () => {
-    cart.forEach((product) => {
-      const originalQuantity = originalQuantities[product.id];
-      const updatedQuantity = originalQuantity - product.quantity;
-
-      const productRef = ref(database, `products/${product.id}`);
-      update(productRef, { quantity: updatedQuantity })
-        .then(() => {
-          updateProductQuantity(product.id, updatedQuantity);
-        })
-        .catch((error) =>
-          console.error("Error updating product quantity:", error),
-        );
     });
+  };
 
-    // Record sales data
-    const checkoutDate = new Date().toISOString().split("T")[0];
-    const saleRef = ref(database, `sales/${checkoutDate}`);
-    const saleId = Date.now().toString();
-    const saleData = {
-      [saleId]: {
-        total: calculateTotal(),
-        items: cart.map((item) => ({
-          id: item.id,
-          quantity: item.quantity,
-          price: item.price,
-        })),
-        userId: currentUser?.uid,
-        userEmail: currentUser?.email,
-        timestamp: Date.now(),
-      },
+  /** Takes one away; the last one removes the dish from the cart. */
+  const subtract = (product) =>
+    setItems((previous) =>
+      previous
+        .map((item) =>
+          item.id === product.id
+            ? // If stock dropped below what's in the cart, go straight to what's left.
+              {
+                ...item,
+                quantity: Math.min(
+                  item.quantity - 1,
+                  product.stock ?? Infinity,
+                ),
+              }
+            : item,
+        )
+        .filter((item) => item.quantity > 0),
+    );
+
+  const clear = () => setItems([]);
+
+  /**
+   * Saves the order, adds it to the customer's history and takes the dishes out
+   * of stock in a single write, so either all of it happens or none of it does.
+   * Throws if the order was not saved.
+   *
+   * database.rules.json checks every value here against the menu, so a change
+   * to what is written needs a matching change there.
+   */
+  const placeOrder = async () => {
+    if (!navigator.onLine) throw new Error("offline");
+
+    const orderId = String(Date.now());
+    const day = new Date(Number(orderId)).toISOString().split("T")[0];
+    const order = { lines, count, subtotal, tax, total };
+
+    const changes = { [`userOrders/${currentUser.uid}/${orderId}`]: day };
+    let runningTotal = 0;
+    const orderItems = lines.map(({ id, quantity, price }, line) => {
+      // Not rounded: the rules repeat this exact sum.
+      runningTotal += price * quantity;
+      changes[`products/${id}/quantity`] = increment(-quantity);
+      changes[`stockMoves/${id}`] = { day, order: orderId, line };
+      return { line, id, quantity, price, runningTotal };
+    });
+    changes[`sales/${day}/${orderId}`] = {
+      total,
+      itemCount: orderItems.length,
+      items: orderItems,
+      userId: currentUser.uid,
+      userEmail: currentUser.email,
+      timestamp: serverTimestamp(),
     };
-    update(saleRef, saleData);
+    await update(ref(database), changes);
+    setItems([]);
 
-    // Generate PDF with current cart data before clearing
-    generatePDF(
-      cart,
-      calculateTotal(),
-      currentUser?.displayName || currentUser?.email,
-    );
-
-    setCart([]);
+    // The order is already saved, so a receipt problem must not look like a
+    // failed order.
+    let receiptSaved = true;
     try {
-      localStorage.removeItem("cart");
+      await downloadReceipt({
+        ...order,
+        customer: currentUser.displayName || currentUser.email,
+      });
     } catch (error) {
-      console.error("Failed to remove cart from localStorage:", error);
+      console.error("Error creating receipt:", error);
+      receiptSaved = false;
     }
-    setShowCartModal(false);
-    setShowCheckoutToast(true);
-    setTimeout(() => setShowCheckoutToast(false), 3000);
+    return { ...order, receiptSaved };
   };
 
   return {
-    cart,
-    setCart,
-    showCartModal,
-    setShowCartModal,
-    showCheckoutToast,
-    setShowCheckoutToast,
-    addToCart,
-    incrementQuantity,
-    decrementQuantity,
-    removeFromCart,
-    clearCart,
-    calculateTotal,
-    checkout,
+    lines,
+    count,
+    subtotal,
+    tax,
+    total,
+    hasStockProblem,
+    quantityOf,
+    add,
+    subtract,
+    clear,
+    placeOrder,
   };
 };

@@ -1,0 +1,78 @@
+.stepper {
+  display: flex;
+  align-items: stretch;
+  width: 108px;
+  height: 40px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--primary);
+  font-weight: 700;
+  overflow: hidden;
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+}
+
+.stepper.is-active {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.stepper button {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.stepper button:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.stepper button:focus-visible {
+  outline-offset: -3px;
+  outline-color: currentColor;
+}
+
+.stepper button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.stepper .stepper-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.stepper .stepper-add:disabled {
+  color: var(--text-2);
+  opacity: 1;
+}
+
+.stepper-add svg {
+  font-size: 0.6875rem;
+}
+
+.stepper-count {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stepper-large {
+  width: 136px;
+  height: 48px;
+}

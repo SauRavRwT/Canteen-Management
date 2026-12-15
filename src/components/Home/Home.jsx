@@ -1,189 +1,167 @@
-import { useState, useMemo, Suspense } from "react";
-import { useLocation } from "react-router-dom";
-import ProductList from "../ProductList/ProductList";
-import CartModal from "../CartModal/CartModal";
-import ProductDetailModal from "../ProductDetail/ProductDetailModal";
-import Footer from "../Footer/Footer";
-import useProducts from "../../hooks/useProducts";
-import { useAuth } from "../../AuthContext";
-import { motion, AnimatePresence } from "framer-motion";
-import { useCart } from "../../hooks/useCart";
-import { FaSearch, FaShoppingCart } from "react-icons/fa";
+import { useMemo, useState } from "react";
+import { AnimatePresence } from "motion/react";
+import { useStore } from "../../StoreContext";
+import { pluralize } from "../../utils/format";
+import DishCard from "../Menu/DishCard";
+import DishSheet from "../Menu/DishSheet";
+import Hero from "../Menu/Hero";
+import { MenuGridSkeleton } from "../Skeleton/Skeleton";
+import Thali from "../ui/Thali";
 import "./Home.css";
-import { AdminDashboardSkeleton } from "../Skeleton/Skeleton";
-import { AdminPanel } from "../../lazyPages";
+
+const SORTS = {
+  menu: { label: "Menu order" },
+  low: { label: "Price: low to high", compare: (a, b) => a.price - b.price },
+  high: { label: "Price: high to low", compare: (a, b) => b.price - a.price },
+  name: {
+    label: "Name: A to Z",
+    compare: (a, b) => a.name.localeCompare(b.name),
+  },
+};
+
+const heroStatus = ({ loading, error, products }) => {
+  if (loading) return "Checking today’s menu…";
+  if (error) return "The menu is taking a break.";
+  const available = products.filter((product) => product.quantity > 0).length;
+  return available > 0
+    ? `${pluralize(available, "dish", "dishes")} on the counter right now.`
+    : "The counter is empty right now.";
+};
 
 const Home = () => {
-  const location = useLocation();
-  const { currentUser } = useAuth();
-  const { products, loading: productsLoading, updateProductQuantity } = useProducts();
-  const originalQuantities = useMemo(() => {
-    if (!products || products.length === 0) return {};
-    return products.reduce((acc, product) => {
-      acc[product.id] = product.quantity;
-      return acc;
-    }, {});
-  }, [products]);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedProduct, setSelectedProduct] = useState(null);
-  const [showProductDetailModal, setShowProductDetailModal] = useState(false);
-  const showAdmin = location.state?.showAdmin === true;
+  const { menu, cart } = useStore();
+  const { products, loading, error } = menu;
+  const [search, setSearch] = useState("");
+  const [inStockOnly, setInStockOnly] = useState(false);
+  const [sort, setSort] = useState("menu");
+  const [openDishId, setOpenDishId] = useState(null);
+  const [dishOpen, setDishOpen] = useState(false);
 
-  // Use cart hook for all cart operations
-  const {
-    cart,
-    showCartModal,
-    setShowCartModal,
-    showCheckoutToast,
-    setShowCheckoutToast,
-    addToCart,
-    incrementQuantity,
-    decrementQuantity,
-    removeFromCart,
-    clearCart,
-    calculateTotal,
-    checkout,
-  } = useCart(originalQuantities, currentUser, updateProductQuantity);
-
-
-
-  const filteredProducts = useMemo(() => {
-    const normalizedSearchTerm = searchTerm.toLowerCase();
-    return (products || []).filter((product) =>
-      (product.name || "").toLowerCase().includes(normalizedSearchTerm),
+  const visible = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    const matches = products.filter(
+      (product) =>
+        product.name.toLowerCase().includes(term) &&
+        (!inStockOnly || product.quantity > 0),
     );
-  }, [products, searchTerm]);
-
-  const visibleProducts = useMemo(() => {
-    const cartQuantities = new Map(
-      cart.map((product) => [product.id, product.quantity]),
-    );
-    return filteredProducts.map((product) => ({
-      ...product,
-      quantity:
-        originalQuantities[product.id] -
-        (cartQuantities.get(product.id) || 0),
-    }));
-  }, [cart, filteredProducts, originalQuantities]);
-
-  const handleProductClick = (product) => {
-    setSelectedProduct(product);
-    setShowProductDetailModal(true);
-  };
+    const { compare } = SORTS[sort];
+    return compare ? matches.sort(compare) : matches;
+  }, [products, search, inStockOnly, sort]);
 
   return (
-    <motion.div
-      className="home-wrapper"
-      initial={false}
-      animate={{ opacity: 1 }}
-    >
-      <main className="home-main">
-        <div className="container">
-          {showAdmin && currentUser ? (
-            <Suspense fallback={<AdminDashboardSkeleton />}>
-              <AdminPanel />
-            </Suspense>
-          ) : (
-            <>
-              {/* Page header + Search */}
-              <div className="home-header">
-                <h1 className="home-title">Today's items</h1>
-                <div className="home-search-wrapper">
-                  <FaSearch className="search-icon" />
-                  <input
-                    type="text"
-                    id="searchInput"
-                    className="home-search-input"
-                    placeholder="Search products..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    aria-label="Search Products"
-                  />
-                </div>
-              </div>
+    <div className="container">
+      <Hero status={heroStatus(menu)} search={search} onSearch={setSearch} />
 
-              {/* Floating cart button */}
-              <AnimatePresence>
-                {cart.length > 0 && (
-                  <motion.button
-                    className="floating-cart-btn"
-                    onClick={() => setShowCartModal(true)}
-                    initial={{ scale: 0, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    exit={{ scale: 0, opacity: 0 }}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                  >
-                    <FaShoppingCart />
-                    <span>View Cart</span>
-                    <span className="cart-count-badge">{cart.length}</span>
-                  </motion.button>
-                )}
-              </AnimatePresence>
+      {loading && (
+        <>
+          <div className="menu-toolbar">
+            <h2>Today’s menu</h2>
+          </div>
+          <MenuGridSkeleton />
+        </>
+      )}
 
-              {/* Product list */}
-              {productsLoading ? (
-                <ProductList loading />
-              ) : filteredProducts.length > 0 ? (
-                <ProductList
-                  products={visibleProducts}
-                  addToCart={addToCart}
-                  onProductClick={handleProductClick}
-                />
-              ) : (
-                <div className="empty-state">
-                  <div className="empty-content">
-                    <span className="empty-emoji">🍽️</span>
-                    <h3>Sorry, we're currently not serving any items.</h3>
-                    <p>
-                      Please check back later or contact{" "}
-                      <a href="https://github.com/SauRavRwT/">maintainer</a>!
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {/* Modals */}
-              <CartModal
-                show={showCartModal}
-                handleClose={() => setShowCartModal(false)}
-                cart={cart}
-                incrementQuantity={incrementQuantity}
-                decrementQuantity={decrementQuantity}
-                removeFromCart={removeFromCart}
-                clearCart={clearCart}
-                calculateTotal={calculateTotal}
-                checkout={checkout}
-              />
-              <ProductDetailModal
-                show={showProductDetailModal}
-                handleClose={() => setShowProductDetailModal(false)}
-                product={selectedProduct}
-                addToCart={addToCart}
-              />
-
-              {/* Checkout success toast */}
-              <AnimatePresence>
-                {showCheckoutToast && (
-                  <motion.div
-                    className="toast-container"
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 20 }}
-                  >
-                    <div className="toast toast-success">
-                      ✅ Checkout successful!
-                      <button className="toast-close" onClick={() => setShowCheckoutToast(false)}>×</button>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </>
-          )}
+      {error && (
+        <div className="empty" role="alert">
+          <Thali empty />
+          <h2>We couldn’t load the menu</h2>
+          <p>Check your connection, then try again.</p>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => window.location.reload()}
+          >
+            Try again
+          </button>
         </div>
-      </main>
-      <Footer />
-    </motion.div>
+      )}
+
+      {!loading && !error && products.length === 0 && (
+        <div className="empty">
+          <Thali empty />
+          <h2>Nothing is being served yet</h2>
+          <p>Dishes appear here as soon as the canteen adds them.</p>
+        </div>
+      )}
+
+      {products.length > 0 && (
+        <>
+          <div className="menu-toolbar">
+            <h2>Today’s menu</h2>
+            <button
+              type="button"
+              className="chip"
+              aria-pressed={inStockOnly}
+              onClick={() => setInStockOnly((value) => !value)}
+            >
+              In stock
+            </button>
+            <label className="visually-hidden" htmlFor="menu-sort">
+              Sort dishes
+            </label>
+            <select
+              id="menu-sort"
+              className="input menu-sort"
+              value={sort}
+              onChange={(event) => setSort(event.target.value)}
+            >
+              {Object.entries(SORTS).map(([id, { label }]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {visible.length === 0 ? (
+            <div className="empty">
+              <Thali empty />
+              <h2>No dishes match</h2>
+              <p>
+                {search.trim()
+                  ? `We couldn’t find “${search.trim()}” on today’s menu.`
+                  : "Everything is sold out right now."}
+              </p>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  setSearch("");
+                  setInStockOnly(false);
+                }}
+              >
+                Show the full menu
+              </button>
+            </div>
+          ) : (
+            <ul className="menu-grid">
+              <AnimatePresence mode="popLayout">
+                {visible.map((product, index) => (
+                  <DishCard
+                    key={product.id}
+                    product={product}
+                    index={index}
+                    quantity={cart.quantityOf(product.id)}
+                    onAdd={() => cart.add(product)}
+                    onSubtract={() => cart.subtract(product)}
+                    onOpen={() => {
+                      setOpenDishId(product.id);
+                      setDishOpen(true);
+                    }}
+                  />
+                ))}
+              </AnimatePresence>
+            </ul>
+          )}
+        </>
+      )}
+
+      <DishSheet
+        product={products.find((product) => product.id === openDishId)}
+        open={dishOpen}
+        onClose={() => setDishOpen(false)}
+      />
+    </div>
   );
 };
 

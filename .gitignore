@@ -11,6 +11,9 @@
 # production
 dist
 
+# databases
+database.rules
+
 # misc
 .DS_Store
 .env

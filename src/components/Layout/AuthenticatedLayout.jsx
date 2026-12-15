@@ -1,37 +1,46 @@
-import { useState, useEffect, Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { signOut } from "firebase/auth";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "motion/react";
 import { auth } from "../../firebase";
 import { useAuth } from "../../AuthContext";
+import { StoreProvider, useStore } from "../../StoreContext";
+import { useToast } from "../../ToastContext";
 import useAdmin, { clearAdminHint } from "../../hooks/useAdmin";
-import Header from "../Header/Header";
-import { RouteSkeleton } from "../Skeleton/Skeleton";
 import { loadAbout, loadAdminPanel, preloadWhenIdle } from "../../lazyPages";
+import CartBar from "../Cart/CartBar";
+import CartSheet from "../Cart/CartSheet";
+import Footer from "../Footer/Footer";
+import Header from "../Header/Header";
+import TabBar from "../Header/TabBar";
+import { RouteSkeleton } from "../Skeleton/Skeleton";
 
-const AuthenticatedLayout = () => {
+const Shell = () => {
   const navigate = useNavigate();
+  const toast = useToast();
+  const { pathname } = useLocation();
   const { currentUser } = useAuth();
-  const location = useLocation();
   const { showAdminLink } = useAdmin();
-  const [logoutError, setLogoutError] = useState("");
+  const { cart, setCartOpen } = useStore();
 
   // Warm up lazy page chunks once the current page is idle, so navigating to
   // them rarely has to show a fallback at all.
   useEffect(
-    () => preloadWhenIdle(...(showAdminLink ? [loadAbout, loadAdminPanel] : [loadAbout])),
+    () =>
+      preloadWhenIdle(
+        ...(showAdminLink ? [loadAbout, loadAdminPanel] : [loadAbout]),
+      ),
     [showAdminLink],
   );
 
   const handleLogout = async () => {
     try {
-      setLogoutError("");
       await signOut(auth);
       clearAdminHint();
       navigate("/login");
     } catch (error) {
       console.error("Error logging out:", error);
-      setLogoutError("Failed to log out. Please try again.");
+      toast("Couldn't log out. Please try again.", "danger");
     }
   };
 
@@ -40,40 +49,33 @@ const AuthenticatedLayout = () => {
       <Header
         currentUser={currentUser}
         isAdmin={showAdminLink}
+        cartCount={cart.count}
+        onCartClick={() => setCartOpen(true)}
         onLogout={handleLogout}
-        onHomeClick={() => navigate("/")}
-        onAdminClick={() => navigate("/", { state: { showAdmin: true } })}
-        onOrdersClick={() => navigate("/orders")}
       />
-      <AnimatePresence>
-        {logoutError && (
-          <motion.div
-            className="toast toast-danger"
-            style={{ position: "fixed", top: "1rem", right: "1rem", zIndex: 1100 }}
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            role="alert"
-          >
-            {logoutError}
-            <button className="toast-close" onClick={() => setLogoutError("")}>×</button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-      <div className="app-shell-content">
-        <Suspense
-          fallback={
-            <RouteSkeleton
-              pathname={location.pathname}
-              showAdmin={location.state?.showAdmin === true}
-            />
-          }
+      <Suspense fallback={<RouteSkeleton pathname={pathname} />}>
+        <motion.main
+          key={pathname}
+          className="app-main"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, ease: "easeOut" }}
         >
           <Outlet />
-        </Suspense>
-      </div>
+        </motion.main>
+      </Suspense>
+      <Footer />
+      {(pathname === "/" || pathname === "/orders") && <CartBar />}
+      <TabBar isAdmin={showAdminLink} />
+      <CartSheet />
     </div>
   );
 };
+
+const AuthenticatedLayout = () => (
+  <StoreProvider>
+    <Shell />
+  </StoreProvider>
+);
 
 export default AuthenticatedLayout;
